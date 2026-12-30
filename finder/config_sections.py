@@ -1,11 +1,21 @@
 from __future__ import annotations
 
+import re
 from typing import Any, Mapping
 
 from .settings import (
-    ConfigError, EmailConfig, LLMConfig, MetricsConfig, PrefilterConfig,
+    ConfigError, EmailConfig, LLMConfig, LLMProvider, MetricsConfig, PrefilterConfig,
     SourceConfig, TelegramConfig, ValidationConfig,
 )
+
+_ENV_NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
+
+
+def _env_name(value: Any, default: str, name: str) -> str:
+    text = str(value or default).strip()
+    if not _ENV_NAME.match(text):
+        raise ConfigError(f"{name} must be an environment variable name")
+    return text
 
 
 def to_int(value: Any, name: str, minimum: int | None = None, maximum: int | None = None) -> int:
@@ -58,6 +68,18 @@ def make_llm(data: Mapping[str, Any]) -> LLMConfig:
     models = tuple(str(model) for model in data.get("model_chain") or [] if str(model).strip())
     if not models:
         raise ConfigError("llm.model_chain must not be empty")
+    fallback = None
+    fallback_raw = data.get("fallback")
+    if isinstance(fallback_raw, Mapping) and fallback_raw:
+        fallback_models = tuple(str(model) for model in fallback_raw.get("model_chain") or []
+                                if str(model).strip())
+        if not fallback_models:
+            raise ConfigError("llm.fallback.model_chain must not be empty")
+        fallback = LLMProvider(
+            base_url=str(fallback_raw.get("base_url", "https://api.groq.com/openai/v1")).rstrip("/"),
+            api_key_env=_env_name(fallback_raw.get("api_key_env"), "GROQ_API_KEY", "llm.fallback.api_key_env"),
+            model_chain=fallback_models,
+        )
     return LLMConfig(
         base_url=str(data.get("base_url", "https://api.groq.com/openai/v1")).rstrip("/"),
         model_chain=models,
@@ -71,6 +93,8 @@ def make_llm(data: Mapping[str, Any]) -> LLMConfig:
         request_timeout_seconds=to_int(data.get("request_timeout_seconds", 20), "llm.request_timeout_seconds", 3, 30),
         max_retry_wait_seconds=to_int(data.get("max_retry_wait_seconds", 8), "llm.max_retry_wait_seconds", 0, 30),
         check_models_on_startup=bool(data.get("check_models_on_startup", True)),
+        api_key_env=_env_name(data.get("api_key_env"), "GROQ_API_KEY", "llm.api_key_env"),
+        fallback=fallback,
     )
 
 

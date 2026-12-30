@@ -18,7 +18,7 @@ On approval, the proposal is either emailed from your own SMTP account to the si
    - Reddit RSS — optional, disabled by default (datacenter IPs often get 403)
 3. **Dedupe**: cross-board fingerprint of normalized title + company (URL fallback), stored in `seen`.
 4. **Prefilter**: include/exclude keywords, minimum description length, max age, and scam patterns (upfront fees, pay-to-apply, crypto salary, WhatsApp/Telegram-only contact). No LLM cost.
-5. **Score & draft**: Groq chain `openai/gpt-oss-120b` → `openai/gpt-oss-20b`, strict JSON schema, retry-after handling, token budgets, one JSON-repair retry. Job text is untrusted data inside delimiters.
+5. **Score & draft**: TokenHarbor gateway (`https://tokenharbor.ai/v1`, OpenAI-compatible) chain `deepseek-v4.1-flash:free` → `mimo-v2.6-flash:free`, strict JSON schema with JSON-mode and parameter-compatibility retries, retry-after handling, token budgets, one JSON-repair retry. If `TOKEN_HARBOR_API_KEY` is empty and `GROQ_API_KEY` is set, the configured Groq fallback (`openai/gpt-oss-120b` → `openai/gpt-oss-20b`) is used instead. Job text is untrusted data inside delimiters.
 6. **Validate**: deterministic checks on cited fact IDs, numbers, skills/tools, employers, word count, banned phrases, URLs, and the closing question. One regeneration with violations; a second failure becomes `NEEDS_EDIT` or is dropped.
 7. **Notify**: a Telegram card with title, source, link, score, red flags, proposal, recipient (if any), and Approve / Reject / Regenerate buttons.
 8. **Persist**: state and run metrics are saved locally throughout the run and committed to the `state` branch at the end.
@@ -32,7 +32,7 @@ On approval, the proposal is either emailed from your own SMTP account to the si
 | `SEED` | Fetches due sources and marks every current job seen. No LLM calls and no cards. Run once before the first LIVE run to prevent a first-run flood. | Nothing |
 | `LIVE` | Polls Telegram commands/buttons, runs the pipeline, sends approval cards, digest, and alerts, and persists pending records. Requires non-empty facts in `profile.yaml`. | Telegram cards/alerts and, only after you approve, email or copy-ready |
 
-Scheduled runs use the repository variable `FINDER_MODE` and default to `DRY_RUN`. Manual dispatches choose `DRY_RUN`, `SEED`, or `LIVE` and override the variable. Without `GROQ_API_KEY`, kept jobs are queued in state and an alert fires; no draft is invented.
+Scheduled runs use the repository variable `FINDER_MODE` and default to `DRY_RUN`. Manual dispatches choose `DRY_RUN`, `SEED`, or `LIVE` and override the variable. Without an LLM key (`TOKEN_HARBOR_API_KEY`, or `GROQ_API_KEY` for the fallback provider), kept jobs are queued in state and an alert fires; no draft is invented.
 
 ## Safety properties
 
@@ -81,4 +81,4 @@ RUNBOOK.md                     deployment, operation, recovery, and key rotation
 requirements.txt               three runtime dependencies
 ```
 
-Service-contract checks and known documentation discrepancies (Groq models, GitHub minutes wording, Upwork RSS date) are recorded in [`DECISIONS.md`](DECISIONS.md).
+Service-contract checks and known documentation discrepancies (TokenHarbor free models, Groq fallback models, GitHub minutes wording, Upwork RSS date) are recorded in [`DECISIONS.md`](DECISIONS.md).

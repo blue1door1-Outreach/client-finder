@@ -3,16 +3,17 @@ import unittest
 from typing import Any
 
 from finder.llm import LLMClient
+from finder.redaction import redact
 from finder.settings import LLMConfig
 
-KEY = "gsk_abcdefghijklmnopqrstuvwxyz123456"
+KEY = "thk_live_abcdefghijklmnopqrstuvwxyz123456"
 SCHEMA = {"type": "object", "properties": {"score": {"type": "integer"}}, "required": ["score"]}
 
 
 def cfg(**overrides: Any) -> LLMConfig:
     base = dict(
-        base_url="https://api.groq.test/openai/v1",
-        model_chain=("openai/gpt-oss-120b", "openai/gpt-oss-20b"),
+        base_url="https://tokenharbor.test/v1",
+        model_chain=("deepseek-v4.1-flash:free", "mimo-v2.6-flash:free"),
         reasoning_effort="low",
         max_tokens_score=300,
         max_tokens_draft=700,
@@ -70,9 +71,11 @@ class LLMClientTests(unittest.TestCase):
         reply = run(client)
         self.assertTrue(reply.ok)
         self.assertEqual(reply.data, {"score": 7})
-        self.assertEqual(reply.model, "openai/gpt-oss-120b")
+        self.assertEqual(reply.model, "deepseek-v4.1-flash:free")
         self.assertEqual(reply.tokens_used, 123)
         self.assertEqual(client.remaining_tokens, 500)
+        self.assertEqual(session.calls[0]["url"], "https://tokenharbor.test/v1/chat/completions")
+        self.assertEqual(session.calls[0]["headers"]["Authorization"], f"Bearer {KEY}")
         payload = session.calls[0]["json"]
         self.assertEqual(payload["reasoning_effort"], "low")
         self.assertEqual(payload["max_completion_tokens"], 300)
@@ -84,7 +87,7 @@ class LLMClientTests(unittest.TestCase):
             success('{"score": 1}', tokens=100),
             success('{"score": 2}', tokens=50),
         ])
-        client = LLMClient(cfg(model_chain=("openai/gpt-oss-120b",)), KEY, session=session)
+        client = LLMClient(cfg(model_chain=("deepseek-v4.1-flash:free",)), KEY, session=session)
         first = run(client)
         second = run(client)
         self.assertEqual(first.tokens_used, 100)
@@ -116,9 +119,9 @@ class LLMClientTests(unittest.TestCase):
         client = LLMClient(cfg(), KEY, session=session)
         reply = run(client)
         self.assertTrue(reply.ok)
-        self.assertEqual(reply.model, "openai/gpt-oss-20b")
-        self.assertIn("model_missing:openai/gpt-oss-120b", reply.notices)
-        self.assertEqual(session.calls[1]["json"]["model"], "openai/gpt-oss-20b")
+        self.assertEqual(reply.model, "mimo-v2.6-flash:free")
+        self.assertIn("model_missing:deepseek-v4.1-flash:free", reply.notices)
+        self.assertEqual(session.calls[1]["json"]["model"], "mimo-v2.6-flash:free")
 
     def test_429_honors_retry_after(self) -> None:
         session = FakeSession([
@@ -155,17 +158,43 @@ class LLMClientTests(unittest.TestCase):
 
     def test_missing_key_is_exhausted_without_http(self) -> None:
         session = FakeSession([])
-        reply = run(LLMClient(cfg(), "", session=session))
+        reply = run(LLMClient(cfg(api_key_env="TOKEN_HARBOR_API_KEY"), "", session=session))
         self.assertTrue(reply.exhausted)
-        self.assertEqual(reply.notices, ["missing_groq_key"])
+        self.assertEqual(reply.notices, ["missing_llm_key"])
+        self.assertIn("TOKEN_HARBOR_API_KEY is not configured", reply.error or "")
         self.assertEqual(session.calls, [])
 
     def test_redacts_api_key(self) -> None:
         session = FakeSession([FakeResponse(401, {"error": {"message": f"bad key {KEY}"}})])
-        reply = run(LLMClient(cfg(model_chain=("openai/gpt-oss-120b",)), KEY, session=session))
+        reply = run(LLMClient(cfg(model_chain=("deepseek-v4.1-flash:free",)), KEY, session=session))
         self.assertFalse(reply.ok)
         self.assertNotIn(KEY, reply.error or "")
         self.assertIn("REDACTED", reply.error or "")
+        self.assertEqual(redact(f"leaked thk_live_ABCDEFGHIJKLMNOPQRSTUVWXYZ012345"),
+                         "leaked [REDACTED_TOKENHARBOR_KEY]")
+
+    def test_reasoning_effort_400_retries_without_it(self) -> None:
+        session = FakeSession([
+            FakeResponse(400, {"error": {"message": "reasoning_effort is not supported by this model"}}),
+            success('{"score": 6}'),
+        ])
+        reply = run(LLMClient(cfg(), KEY, session=session))
+        self.assertTrue(reply.ok)
+        self.assertEqual(len(session.calls), 2)
+        self.assertIn("reasoning_effort", session.calls[0]["json"])
+        self.assertNotIn("reasoning_effort", session.calls[1]["json"])
+
+    def test_max_completion_tokens_400_retries_with_max_tokens(self) -> None:
+        session = FakeSession([
+            FakeResponse(400, {"error": {"message": "Unknown parameter: max_completion_tokens"}}),
+            success('{"score": 6}'),
+        ])
+        reply = run(LLMClient(cfg(), KEY, session=session))
+        self.assertTrue(reply.ok)
+        self.assertEqual(len(session.calls), 2)
+        self.assertIn("max_completion_tokens", session.calls[0]["json"])
+        self.assertNotIn("max_completion_tokens", session.calls[1]["json"])
+        self.assertEqual(session.calls[1]["json"]["max_tokens"], 300)
 
     def test_structured_output_400_falls_back_to_json_mode(self) -> None:
         session = FakeSession([

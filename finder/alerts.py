@@ -45,7 +45,7 @@ def evaluate(store: Any, config: Config, notifier: Any, now: datetime,
 
     tokens = tokens_today(store, now)
     if tokens >= int(config.llm.daily_token_limit * config.metrics.tpd_alert_fraction):
-        emit("tpd_80", f"Groq tokens today: {tokens}/{config.llm.daily_token_limit} "
+        emit("tpd_80", f"LLM tokens today: {tokens}/{config.llm.daily_token_limit} "
                        f"(at or above {config.metrics.tpd_alert_fraction:.0%}).")
 
     minutes = mtd_actions(store, now)
@@ -66,7 +66,7 @@ def evaluate(store: Any, config: Config, notifier: Any, now: datetime,
         emit("digest_stale", "No digest for over 48h; check the workflow or schedule.")
 
     if llm_exhausted:
-        emit("llm_unavailable", "Groq is unavailable or out of budget. Jobs were queued; "
+        emit("llm_unavailable", "The LLM provider is unavailable or out of budget. Jobs were queued; "
                                 "no draft was invented.")
 
     if state_error:
@@ -75,5 +75,5 @@ def evaluate(store: Any, config: Config, notifier: Any, now: datetime,
     for notice in notices:
         if notice.startswith("model_missing:"):
             model = notice.split(":", 1)[1]
-            emit(f"model_missing:{model}", f"Groq model {model} returned 404; using the fallback.")
+            emit(f"model_missing:{model}", f"LLM model {model} returned 404; using the fallback.")
     return sent

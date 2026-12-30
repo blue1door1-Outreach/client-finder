@@ -31,6 +31,13 @@ class PrefilterConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class LLMProvider:
+    base_url: str
+    api_key_env: str
+    model_chain: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class LLMConfig:
     base_url: str
     model_chain: tuple[str, ...]
@@ -44,6 +51,8 @@ class LLMConfig:
     request_timeout_seconds: int = 20
     max_retry_wait_seconds: int = 8
     check_models_on_startup: bool = True
+    api_key_env: str = "GROQ_API_KEY"
+    fallback: LLMProvider | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,14 +97,14 @@ class MetricsConfig:
 
 @dataclass(frozen=True, slots=True)
 class Secrets:
-    groq_api_key: str = ""
+    llm_api_key: str = ""
     telegram_bot_token: str = ""
     telegram_chat_id: int = 0
     smtp_user: str = ""
     smtp_password: str = ""
 
     def all_values(self) -> tuple[str, ...]:
-        return (self.groq_api_key, self.telegram_bot_token, self.smtp_password)
+        return (self.llm_api_key, self.telegram_bot_token, self.smtp_password)
 
     def missing(self, mode: str, email_enabled: bool) -> list[str]:
         missing: list[str] = []

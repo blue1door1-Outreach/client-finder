@@ -110,7 +110,7 @@ def live_config(tmp: str, **overrides: Any):
         "state_path": Path(tmp) / "state.json",
         "prefilter": replace(BASE.prefilter, min_desc_chars=100),
         "metrics": replace(BASE.metrics, digest_hour=23),
-        "secrets": replace(BASE.secrets, groq_api_key="gsk_test"),
+        "secrets": replace(BASE.secrets, llm_api_key="thk_live_test"),
         "sources": {"wwr": BASE.sources["wwr"]},
     }
     values.update(overrides)
@@ -259,7 +259,7 @@ class CrashRecoveryTests(unittest.TestCase):
         config = live_config(
             self.temp.name,
             email=replace(BASE.email, enabled=True),
-            secrets=replace(BASE.secrets, groq_api_key="gsk_test",
+            secrets=replace(BASE.secrets, llm_api_key="thk_live_test",
                             smtp_user="me@gmail.com", smtp_password="app-pass"),
         )
         item = make_job("Python Automation", "https://jobs.test/1")

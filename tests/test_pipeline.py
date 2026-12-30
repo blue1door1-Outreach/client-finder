@@ -41,7 +41,7 @@ def make_config(tmp: str, **overrides: Any):
     values: dict[str, Any] = {
         "state_path": Path(tmp) / "state.json",
         "prefilter": replace(BASE.prefilter, min_desc_chars=100),
-        "secrets": replace(BASE.secrets, groq_api_key="gsk_test"),
+        "secrets": replace(BASE.secrets, llm_api_key="thk_live_test"),
     }
     values.update(overrides)
     return replace(BASE, **values)

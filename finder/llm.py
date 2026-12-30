@@ -13,7 +13,7 @@ from .util import truncate
 
 
 class LLMClient:
-    """Single Groq client: model fallback, budgets, retry-after, one JSON repair."""
+    """Single OpenAI-compatible client: model fallback, budgets, retry-after, one JSON repair."""
 
     def __init__(self, cfg: LLMConfig, api_key: str, daily_used: int = 0,
                  session: requests.Session | None = None,
@@ -42,8 +42,8 @@ class LLMClient:
                       schema_name: str, max_tokens: int, temperature: float = 0.5) -> LLMResult:
         start_tokens = self.tokens_used
         if not self.api_key:
-            return LLMResult(False, error="GROQ_API_KEY is not configured", exhausted=True,
-                             notices=["missing_groq_key"])
+            return LLMResult(False, error=f"{self.cfg.api_key_env} is not configured", exhausted=True,
+                             notices=["missing_llm_key"])
         if self._budget_exhausted(system, user, max_tokens):
             return LLMResult(False, error="LLM token budget exhausted", exhausted=True,
                              notices=["llm_budget_exhausted"])
@@ -100,21 +100,34 @@ class LLMClient:
 
     def _call(self, model: str, system: str, user: str, schema: dict[str, Any],
               schema_name: str, max_tokens: int, temperature: float, structured: bool) -> RawResult:
-        raw = self._request(model, system, user, schema, schema_name, max_tokens, temperature, structured)
-        if raw.status == 400 and structured and any(
-                word in raw.error.casefold() for word in ("response_format", "json_schema")):
-            raw = self._request(model, system, user, schema, schema_name, max_tokens, temperature, False)
+        compat: set[str] = set()
+        for _ in range(4):
+            raw = self._request(model, system, user, schema, schema_name, max_tokens,
+                                temperature, structured, frozenset(compat))
+            if raw.status not in (400, 422):
+                break
+            error = raw.error.casefold()
+            if structured and ("response_format" in error or "json_schema" in error):
+                structured = False
+            elif "reasoning_effort" in error and self.cfg.reasoning_effort and "no_reasoning" not in compat:
+                compat.add("no_reasoning")
+            elif "max_completion_tokens" in error and "max_tokens" not in compat:
+                compat.add("max_tokens")
+            else:
+                break
         if raw.status == 429 and 0 < raw.retry_after <= self.cfg.max_retry_wait_seconds:
             self.sleep(raw.retry_after)
-            raw = self._request(model, system, user, schema, schema_name, max_tokens, temperature, structured)
+            raw = self._request(model, system, user, schema, schema_name, max_tokens,
+                                temperature, structured, frozenset(compat))
         return raw
 
     def _request(self, model: str, system: str, user: str, schema: dict[str, Any],
-                 schema_name: str, max_tokens: int, temperature: float, structured: bool) -> RawResult:
+                 schema_name: str, max_tokens: int, temperature: float, structured: bool,
+                 compat: frozenset[str] = frozenset()) -> RawResult:
         if self._budget_exhausted(system, user, max_tokens):
             return RawResult(status=0, error="LLM token budget exhausted", exhausted=True)
         raw = chat_request(self.cfg, self.session, self.api_key, model, system, user,
-                           schema, schema_name, max_tokens, temperature, structured)
+                           schema, schema_name, max_tokens, temperature, structured, compat)
         self.tokens_used += raw.tokens
         if raw.remaining_tokens is not None:
             self.remaining_tokens = raw.remaining_tokens

@@ -15,7 +15,7 @@ from finder.config import ConfigError, load_config
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW_PATH = ROOT / ".github" / "workflows" / "finder.yml"
 SECRET_ENV_KEYS = (
-    "GROQ_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID",
+    "TOKEN_HARBOR_API_KEY", "GROQ_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID",
     "SMTP_USER", "SMTP_APP_PASSWORD",
 )
 EXPECTED_SECRETS = set(SECRET_ENV_KEYS) | {"HEALTHCHECK_PING_URL"}
@@ -184,6 +184,7 @@ class WorkflowEnvContractTests(unittest.TestCase):
     def empty_actions_env(self, mode: str) -> dict[str, str]:
         return {
             "FINDER_MODE": mode,
+            "TOKEN_HARBOR_API_KEY": "",
             "GROQ_API_KEY": "",
             "TELEGRAM_BOT_TOKEN": "",
             "TELEGRAM_CHAT_ID": "",
@@ -232,7 +233,7 @@ class RepoHygieneTests(unittest.TestCase):
             self.assertIn(token, readme)
         for token in (
             "private", "Read and write permissions", "contents: write",
-            "FINDER_MODE", "GROQ_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID",
+            "FINDER_MODE", "TOKEN_HARBOR_API_KEY", "GROQ_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID",
             "SMTP_USER", "SMTP_APP_PASSWORD", "HEALTHCHECK_PING_URL", "SEED", "DRY_RUN",
             "LIVE", "/status", "/pause", "/resume", "/draft", "/cancel",
             "state-fallback-", "state.backup.json", "state.json.corrupt-",

@@ -1,10 +1,15 @@
 # Decisions
 
-Doc check date: 2026-12-03. Official pages were opened before coding.
+Doc check date: 2026-12-03. Official pages were opened before coding. TokenHarbor docs were checked 2026-12-30 (decision 32).
 
 ## Service contracts
 
-- **Groq** — `https://console.groq.com/docs/models`, `/docs/rate-limits`, `/docs/structured-outputs`, `/docs/reasoning`, `/docs/api-reference`.
+- **TokenHarbor** — `https://tokenharbor.ai`, `/docs/getting-started/quickstart`, `/docs/api/curl`, `/docs/api/models`, `/docs/api/rate-limits`, `/models` (checked 2026-12-30).
+  - OpenAI-compatible base URL `https://tokenharbor.ai/v1`; auth header `Authorization: Bearer thk_live_...`; keys are created under Dashboard → API keys. Unverified email addresses get `403 email_verification_required`.
+  - Free-tier models: `deepseek-v4.1-flash:free` (reasoning_effort `low`/`medium`/`high`/`xhigh` or `none`; 1,048,576-token context; 128,000 max output) and `mimo-v2.6-flash:free` (no configurable reasoning effort). Both are `$0.00` per 1M tokens, use the account's free allowance, and are never billed.
+  - Free account limits: 60 requests/minute and 1,800 requests/hour per account, shared across keys and models; 100/min and 3,000/hour per IP. 429 responses carry `Retry-After`. Free requests may be up to 4 MB.
+  - `GET /v1/models` requires the key (401 without); the public `/models` page lists callable ids and the `freeRows` group.
+- **Groq** (fallback provider) — `https://console.groq.com/docs/models`, `/docs/rate-limits`, `/docs/structured-outputs`, `/docs/reasoning`, `/docs/api-reference`.
   - Free tier: 30 RPM, 1K RPD, 8K TPM, 200K TPD for `openai/gpt-oss-120b` and `openai/gpt-oss-20b`.
   - `json_schema` with `strict: true` is supported by both gpt-oss models.
   - `max_completion_tokens` is current; `max_tokens` is marked deprecated. `reasoning_effort` accepts `low` for gpt-oss.
@@ -37,7 +42,7 @@ Doc check date: 2026-12-03. Official pages were opened before coding.
 3. **Send-before-persist safety.** A pending job is marked `sending` and saved before `sendMessage`. If the process dies after sending but before saving the message id, the card still has working callback data and the pending record still holds the job/draft, so approval is not lost and the card is never re-sent automatically.
 4. **Approvals are idempotent.** The pending record is popped and a `handled` marker is persisted before email/copy-ready delivery. A second tap gets "already handled". Approval processing is only accepted from the configured user and chat.
 5. **Email safety.** Only a single validated address with no CR/LF is used, exactly as displayed on the card. `noreply`/`no-reply`/`donotreply` and configured domains are blocked. A `NEEDS_EDIT` draft is never emailed. SMTP failure falls back to a copy-ready Telegram message.
-6. **LLM honesty.** Model output is data, never an action. The validator is deterministic and runs before anything is sent. If both gpt-oss models are unavailable or daily tokens are exhausted, jobs are queued in state and the operator is notified; no draft is fabricated.
+6. **LLM honesty.** Model output is data, never an action. The validator is deterministic and runs before anything is sent. If all configured models are unavailable or daily tokens are exhausted, jobs are queued in state and the operator is notified; no draft is fabricated.
 7. **Prompt injection.** Job text is truncated, stripped of control characters, and placed inside explicit delimiters. System prompts state that the enclosed text is untrusted and must never be followed as instructions.
 8. **Alerts.** Alert keys are persisted with a 24h cooldown. This gives "once per condition" without silently suppressing a condition that persists for days.
 9. **Digest heartbeat.** A missing digest cannot be self-reported while the workflow is disabled. The runbook therefore requires an external uptime check on the digest; the code also alerts on the next run if the last digest is more than 48h old.
@@ -48,7 +53,7 @@ Doc check date: 2026-12-03. Official pages were opened before coding.
 14. **Digest heartbeat.** `last_digest` is stored in UTC and compared in the configured local timezone. A digest is due on the first run at or after `metrics.digest_hour` for that local date. The code alerts when an existing digest is older than 48h; if the workflow never runs, only an external uptime check can notice, so the runbook includes one.
 15. **DRY_RUN vs LIVE cards.** DRY_RUN prints cards and marks jobs seen but does not create `pending` records. LIVE writes a `sending` pending record before `sendMessage`, then records the message id. A failed send is kept as `send_failed` and is never retried automatically, preventing duplicate cards.
 16. **Manual drafts.** A successful `/draft` is fulfilled even when automatic drafting is paused or the per-run draft cap is reached; it is a direct operator request. It still uses the same validator, token budget, and approval card.
-17. **LLM queue.** Prefiltered jobs are queued when the Groq key is missing, the daily 80% threshold is reached, or both models are exhausted. Queue entries are marked seen and drained before new feed jobs on the next run. The queue is capped at 50 by `StateStore.queue_job`.
+17. **LLM queue.** Prefiltered jobs are queued when the active LLM key is missing, the daily 80% threshold is reached, or all configured models are exhausted. Queue entries are marked seen and drained before new feed jobs on the next run. The queue is capped at 50 by `StateStore.queue_job`.
 18. **Run summary.** Funnel counters advance only for stages actually reached. With a 3-draft cap, the fourth qualifying job remains unseen and unscored so the next run can process it; this avoids claiming validation work that never happened.
 
 ## M6 workflow and deployment decisions (checked 2026-12-21)
@@ -78,3 +83,12 @@ Doc check date: 2026-12-03. Official pages were opened before coding.
    - **Send-failure batch stop.** When a LIVE card send fails, `process_jobs` stops the current batch instead of drafting every remaining job behind a blocked/broken bot. The failed job stays `send_failed` and is never auto-retried; the remaining jobs stay unseen for the next run.
    - **Regenerate replacement card.** If `edit_card` falls back to sending a fresh card, `regenerate` persists the new `tg_message_id` so later edits target the live card.
    - **Tests.** Regression tests cover per-call token deltas, regenerate token/notice persistence, manual and source poisoned-contact handling, replacement card ids, and send-failure batch stop. Offline suite: 242 tests pass, `compileall` succeeds, and every production module stays under 150 lines (largest `finder/state.py` 141).
+
+## TokenHarbor provider (2026-12-30)
+
+32. **TokenHarbor primary, Groq fallback.**
+   - `llm.api_key_env` names the environment variable holding the active provider key; `config.yaml` sets it to `TOKEN_HARBOR_API_KEY` with base URL `https://tokenharbor.ai/v1` and model chain `deepseek-v4.1-flash:free` → `mimo-v2.6-flash:free`.
+   - An optional `llm.fallback` block (`base_url`, `api_key_env`, `model_chain`) is resolved at config load: it is used only when the primary key env is empty and the fallback key (`GROQ_API_KEY`) is non-empty; then base URL, model chain, and key env switch to the fallback and the fallback block is cleared. If neither key is set, no HTTP call is made, jobs are queued, and the missing variable name is reported (`missing_llm_key`, not a value).
+   - `LLMClient._call` adds compatibility retries on HTTP 400 (up to 4 attempts per call): existing JSON-schema → `json_object` downgrade, plus omitting `reasoning_effort` when the error names it (for models such as `mimo-v2.6-flash:free` that have no reasoning level) and switching `max_completion_tokens` to `max_tokens` when the error names `max_completion_tokens`. A 429 with a short `Retry-After` is retried with the same compatibility flags.
+   - Active LLM keys are included in exact-value redaction, and `finder/redaction.py` also masks `thk_...` keys by pattern. The workflow passes both `TOKEN_HARBOR_API_KEY` and `GROQ_API_KEY` secrets. Alert and digest wording is provider-neutral.
+   - **Tests.** Config tests cover primary selection, fallback when only `GROQ_API_KEY` is set, and no-key behavior; LLM tests cover the TokenHarbor URL/auth header, `reasoning_effort` and `max_completion_tokens` compatibility retries, `missing_llm_key`, and `thk_...` redaction. Offline suite: 247 tests pass, `compileall` succeeds, and every production module stays under 150 lines.

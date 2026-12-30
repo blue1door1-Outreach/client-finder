@@ -103,7 +103,7 @@ class HandlerTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
         config = replace(BASE, mode="LIVE", state_path=Path(self.temp.name) / "state.json",
-                         secrets=replace(BASE.secrets, groq_api_key="gsk_test"))
+                         secrets=replace(BASE.secrets, llm_api_key="thk_live_test"))
         self.store = StateStore(config.state_path, NOW)
         self.notifier = FakeNotifier()
         self.telegram = FakeTelegram()

@@ -81,7 +81,7 @@ def run_pipeline(config: Config, profile: Any, store: Any, notifier: Any,
 
     if not store.data.get("paused") and not ctx.expired():
         if config.mode != "SEED" and store.data.get("llm_queue"):
-            if config.secrets.groq_api_key:
+            if config.secrets.llm_api_key:
                 process_queue(ctx)
             else:
                 summary.llm_exhausted = True
@@ -90,7 +90,7 @@ def run_pipeline(config: Config, profile: Any, store: Any, notifier: Any,
             if jobs:
                 kept = _prefilter_stage(config, store, jobs, summary, now)
                 if kept:
-                    if config.secrets.groq_api_key:
+                    if config.secrets.llm_api_key:
                         process_jobs(kept, ctx)
                     else:
                         summary.llm_exhausted = True

@@ -19,14 +19,16 @@ def _int_header(headers: Any, name: str) -> int | None:
 
 def chat_request(cfg: LLMConfig, session: requests.Session, api_key: str, model: str,
                  system: str, user: str, schema: dict[str, Any], schema_name: str,
-                 max_tokens: int, temperature: float, structured: bool) -> RawResult:
+                 max_tokens: int, temperature: float, structured: bool,
+                 compat: frozenset[str] = frozenset()) -> RawResult:
     payload: dict[str, Any] = {
         "model": model,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         "temperature": temperature,
-        "max_completion_tokens": max_tokens,
-        "reasoning_effort": cfg.reasoning_effort,
     }
+    payload["max_tokens" if "max_tokens" in compat else "max_completion_tokens"] = max_tokens
+    if cfg.reasoning_effort and "no_reasoning" not in compat:
+        payload["reasoning_effort"] = cfg.reasoning_effort
     if structured:
         payload["response_format"] = {
             "type": "json_schema",

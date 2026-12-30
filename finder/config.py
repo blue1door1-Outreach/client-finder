@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Mapping
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -65,8 +66,18 @@ def load_config(path: str | Path = "config.yaml", env: Mapping[str, str] | None 
         if isinstance(value, dict)
     }
     email = make_email(raw.get("email") or {})
+    llm = make_llm(raw.get("llm") or {})
+    llm_key = environ.get(llm.api_key_env, "").strip()
+    if not llm_key and llm.fallback is not None:
+        fallback_key = environ.get(llm.fallback.api_key_env, "").strip()
+        if fallback_key:
+            llm = replace(llm, base_url=llm.fallback.base_url, model_chain=llm.fallback.model_chain,
+                          api_key_env=llm.fallback.api_key_env)
+            llm_key = fallback_key
+    if llm_key:
+        llm = replace(llm, fallback=None)
     secrets = Secrets(
-        groq_api_key=environ.get("GROQ_API_KEY", "").strip(),
+        llm_api_key=llm_key,
         telegram_bot_token=environ.get("TELEGRAM_BOT_TOKEN", "").strip(),
         telegram_chat_id=_chat_id(environ.get("TELEGRAM_CHAT_ID", "0")),
         smtp_user=environ.get("SMTP_USER", "").strip(),
@@ -93,7 +104,7 @@ def load_config(path: str | Path = "config.yaml", env: Mapping[str, str] | None 
         contact_url=contact_url,
         sources=sources,
         prefilter=make_prefilter(raw.get("prefilter") or {}),
-        llm=make_llm(raw.get("llm") or {}),
+        llm=llm,
         telegram=make_telegram(raw.get("telegram") or {}),
         email=email,
         validation=validation,

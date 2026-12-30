@@ -44,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
         store = StateStore(config.state_path)
         now = utcnow()
         notifier, telegram = _runtime(config)
-        llm = LLMClient(config.llm, config.secrets.groq_api_key,
+        llm = LLMClient(config.llm, config.secrets.llm_api_key,
                         daily_used=int(store.daily(now).get("tokens", 0)))
         summary = run_pipeline(config, profile, store, notifier, llm, FETCHERS,
                                telegram=telegram, now=now, state_error=store.load_error)

@@ -52,7 +52,7 @@ class MainTests(unittest.TestCase):
         config = replace(BASE, mode="LIVE",
                          state_path=Path(self.temp.name) / "state.json",
                          secrets=Secrets(telegram_bot_token="token", telegram_chat_id=1,
-                                         groq_api_key="key"))
+                                         llm_api_key="key"))
         empty = Profile(identity=PROFILE.identity, rules=[], facts=[])
         error = io.StringIO()
         with patch("finder.main.load_config", return_value=config), \
@@ -67,7 +67,7 @@ class MainTests(unittest.TestCase):
                          state_path=Path(self.temp.name) / "state.json",
                          telegram=replace(BASE.telegram, enabled=False),
                          secrets=Secrets(telegram_bot_token="token", telegram_chat_id=1,
-                                         groq_api_key="key"))
+                                         llm_api_key="key"))
         error = io.StringIO()
         with patch("finder.main.load_config", return_value=config), \
                 patch("finder.main.load_profile", return_value=PROFILE):
