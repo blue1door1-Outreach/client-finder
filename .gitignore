@@ -1,0 +1,22 @@
+# Runtime state: persisted on the `state` branch by the workflow, never in main.
+.state/
+state.json
+state.backup.json
+state.json.corrupt-*
+runs.jsonl
+*.tmp
+
+# Python caches and local virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Local secrets and environment files
+.env
+.env.*
+
+# OS/editor noise
+.DS_Store
+Thumbs.db

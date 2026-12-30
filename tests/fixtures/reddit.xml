@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Fixture Reddit</title>
+  <entry>
+    <title>[Hiring] Python automation contractor</title>
+    <link href="https://www.reddit.com/r/forhire/comments/abc/hiring_python/"/>
+    <updated>2026-12-03T08:00:00Z</updated>
+    <summary>Need a Python script to reconcile CSV exports. Remote, paid.</summary>
+  </entry>
+</feed>

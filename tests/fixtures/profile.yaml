@@ -1,0 +1,27 @@
+identity:
+  name: "Sam Example"
+  headline: "Backend and automation engineer"
+  email: "sam@example.com"
+  location: "UTC"
+  timezone: "UTC"
+  skills: ["Python", "Django", "PostgreSQL", "Docker", "REST", "AWS"]
+  languages: ["en"]
+  links: ["https://github.com/sam-example"]
+
+rules:
+  - "Only cite facts listed here."
+  - "Use at most two result facts."
+
+facts:
+  - id: F1
+    type: result
+    text: "Cut a client's manual reporting time from 6 hours to 40 minutes"
+    numbers: ["6 hours", "40 minutes"]
+  - id: F2
+    type: project
+    text: "Built a Python/PostgreSQL ingestion API handling 2M records/day"
+    numbers: ["2M"]
+  - id: F3
+    type: employer
+    text: "Acme Corp (2022-2024), backend engineer"
+    numbers: ["2022", "2024"]

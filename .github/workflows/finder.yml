@@ -1,0 +1,148 @@
+name: Client Finder
+
+# UTC hourly schedule. Minute 17 avoids the top-of-hour Actions queue.
+# Manual runs choose a mode; scheduled runs use the repository variable
+# FINDER_MODE (default DRY_RUN) so LIVE is opt-in.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Run mode (overrides the FINDER_MODE repository variable)"
+        type: choice
+        options:
+          - DRY_RUN
+          - SEED
+          - LIVE
+        default: DRY_RUN
+
+permissions:
+  contents: write
+
+concurrency:
+  group: client-finder-state
+  cancel-in-progress: false
+
+jobs:
+  finder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install --requirement requirements.txt
+
+      - name: Prepare state worktree
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin state >/dev/null 2>&1; then
+            git fetch origin refs/heads/state:refs/remotes/origin/state
+            git worktree add --track -b state .state origin/state
+          else
+            git worktree add --detach .state HEAD
+            git -C .state checkout --orphan state
+            git -C .state rm -rf -q .
+            git -C .state commit --allow-empty -m "chore: initialize state branch"
+          fi
+
+      - name: Run finder
+        working-directory: .state
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          FINDER_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || vars.FINDER_MODE || 'DRY_RUN' }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_APP_PASSWORD: ${{ secrets.SMTP_APP_PASSWORD }}
+        run: python -m finder --config "$GITHUB_WORKSPACE/config.yaml" --profile "$GITHUB_WORKSPACE/profile.yaml"
+
+      - name: Persist state branch
+        id: push_state
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -e .state/.git ]; then
+            echo "::error::State worktree is missing; cannot persist state."
+            exit 1
+          fi
+          cd .state
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No state changes to commit."
+          else
+            git commit -m "chore: state update $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          fi
+          for attempt in 1 2 3; do
+            echo "State push attempt ${attempt}/3"
+            if git fetch origin refs/heads/state:refs/remotes/origin/state 2>/dev/null; then
+              if ! git rebase origin/state; then
+                git rebase --abort 2>/dev/null || true
+                sleep $((attempt * 2))
+                continue
+              fi
+            fi
+            if git push origin HEAD:refs/heads/state; then
+              exit 0
+            fi
+            sleep $((attempt * 2))
+          done
+          echo "::error::State branch push failed after 3 attempts; fallback artifact required."
+          exit 1
+
+      - name: Upload state fallback artifact
+        if: always() && steps.push_state.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: state-fallback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .state/state.json
+            .state/state.backup.json
+            .state/runs.jsonl
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Alert state push failure
+        if: always() && steps.push_state.outcome == 'failure'
+        shell: bash
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
+            echo "::warning::Telegram secrets missing; state push failure alert not sent."
+            exit 0
+          fi
+          text="Client Finder: state branch push failed after 3 attempts. Download artifact state-fallback-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT} from ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} and restore state manually."
+          curl --silent --show-error --fail "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=${text}" >/dev/null
+
+      - name: Heartbeat ping
+        if: success()
+        shell: bash
+        env:
+          HEALTHCHECK_PING_URL: ${{ secrets.HEALTHCHECK_PING_URL }}
+        run: |
+          if [ -n "${HEALTHCHECK_PING_URL:-}" ]; then
+            curl --silent --show-error --fail --max-time 10 "$HEALTHCHECK_PING_URL" >/dev/null || echo "::warning::Heartbeat ping failed."
+          fi

@@ -1,0 +1,128 @@
+# Client Finder configuration. Secrets belong in environment variables, never here.
+mode: DRY_RUN                  # DRY_RUN | SEED | LIVE
+timezone: UTC                  # IANA timezone used for digest + daily counters
+max_drafts_per_run: 3
+min_score: 6                   # 1-10
+max_run_seconds: 85            # abort cleanly before the 90s Actions budget
+max_desc_chars: 6000
+state_path: state.json
+state_branch: state
+seen_retention_days: 45
+
+# Honest crawler identity. Must contain a real contact URL before LIVE.
+user_agent: "ClientFinder/1.0 (+https://github.com/your-handle/client-finder; personal job search)"
+contact_url: "https://github.com/your-handle/client-finder"
+
+sources:
+  wwr:
+    enabled: true
+    url: "https://weworkremotely.com/remote-jobs.rss"
+    min_interval_minutes: 60
+    timeout_seconds: 15
+    backoff_minutes: 60
+    label: "We Work Remotely"
+  remoteok:
+    enabled: true
+    url: "https://remoteok.com/api"
+    min_interval_minutes: 60
+    timeout_seconds: 15
+    backoff_minutes: 60
+    label: "Remote OK"
+  remotive:
+    enabled: true
+    url: "https://remotive.com/api/remote-jobs"
+    min_interval_minutes: 360   # official advice: <= 4 calls/day
+    timeout_seconds: 15
+    backoff_minutes: 180
+    label: "Remotive"
+  reddit:
+    enabled: false
+    url: "https://www.reddit.com/r/forhire/.rss"
+    min_interval_minutes: 360
+    timeout_seconds: 15
+    backoff_minutes: 180
+    label: "Reddit r/forhire"
+
+prefilter:
+  include_keywords:
+    - python
+    - backend
+    - api
+    - automation
+    - django
+    - flask
+    - fastapi
+    - data
+    - scraping
+    - integration
+    - remote
+    - contract
+    - freelance
+  exclude_keywords:
+    - commission only
+    - unpaid
+    - internship
+    - "equity only"
+    - adult
+    - gambling
+  min_desc_chars: 180
+  max_age_days: 14
+
+llm:
+  base_url: "https://api.groq.com/openai/v1"
+  model_chain:
+    - openai/gpt-oss-120b
+    - openai/gpt-oss-20b
+  reasoning_effort: low
+  max_tokens_score: 300
+  max_tokens_draft: 700
+  max_output_chars: 12000
+  per_run_token_ceiling: 12000
+  daily_token_limit: 200000
+  daily_budget_stop_fraction: 0.8
+  request_timeout_seconds: 20
+  max_retry_wait_seconds: 8
+  check_models_on_startup: true
+
+telegram:
+  enabled: true
+  allowed_updates: [message, callback_query]
+  pending_ttl_hours: 72
+  max_message_chars: 4096
+  poll_timeout_seconds: 0
+
+email:
+  enabled: false               # requires SMTP_USER + SMTP_APP_PASSWORD secrets
+  smtp_host: smtp.gmail.com
+  smtp_port: 465
+  timeout_seconds: 15
+  subject_prefix: "Application:"
+  blocklist:
+    - "noreply@"
+    - "no-reply@"
+    - "donotreply@"
+    - "do-not-reply@"
+
+validation:
+  on_second_fail: needs_edit    # needs_edit | drop
+  word_min: 120
+  word_max: 170
+  banned_phrases:
+    - "as an AI"
+    - "as a language model"
+    - "dear sir"
+    - "dear madam"
+    - "to whom it may concern"
+    - "i am writing to express my interest"
+    - "i hope this email finds you well"
+
+metrics:
+  digest_hour: 9                # local hour in the `timezone` above
+  actions_monthly_minutes: 2000
+  source_fail_alert_after: 3
+  source_empty_alert_after: 3
+  tpd_alert_fraction: 0.8
+  actions_alert_fraction: 0.8
+  validator_fail_alert_fraction: 0.3
+  approval_rate_alert_fraction: 0.15
+  approval_rate_window: 30

@@ -1,0 +1,36 @@
+# Fill this with ONLY true, verifiable facts. The validator rejects numbers,
+# tools, and employers that are not present here (or in the job text).
+# Every fact must have a stable id (F1, F2, ...). `numbers` may be strings such
+# as "$5k", "38%", "120", "2024". Add URLs to `links` only if they are safe.
+identity:
+  name: "Your Name"
+  headline: "Software engineer focused on automation and APIs"
+  email: "you@example.com"
+  location: "Your city"
+  timezone: "UTC"
+  skills: []                    # e.g. [Python, Django, PostgreSQL, Docker]
+  languages: ["en"]             # used to avoid non-English jobs
+  links: []                     # e.g. [https://github.com/your-handle]
+
+rules:
+  - "Only cite facts listed in this file; never invent experience."
+  - "Use at most two result/project facts in one proposal."
+  - "Keep the tone direct, specific, and free of hype."
+  - "Do not promise deadlines or prices that are not in this file."
+  - "End with exactly one relevant question."
+
+facts: []                       # See the commented example below, then delete it.
+
+# facts:
+#   - id: F1
+#     type: result                # result | skill | project | employer
+#     text: "Cut a client's manual reporting time from 6 hours to 40 minutes"
+#     numbers: ["6 hours", "40 minutes"]
+#   - id: F2
+#     type: project
+#     text: "Built a Python/PostgreSQL ingestion API handling 2M records/day"
+#     numbers: ["2M", "Python", "PostgreSQL"]
+#   - id: F3
+#     type: employer
+#     text: "Acme Corp (2022-2024), backend engineer"
+#     numbers: ["2022", "2024"]
