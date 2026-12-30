@@ -1,6 +1,6 @@
 # Client Finder configuration. Secrets belong in environment variables, never here.
 mode: DRY_RUN                  # DRY_RUN | SEED | LIVE
-timezone: UTC                  # IANA timezone used for digest + daily counters
+timezone: Asia/Dhaka           # IANA timezone used for digest + daily counters
 max_drafts_per_run: 3
 min_score: 6                   # 1-10
 max_run_seconds: 85            # abort cleanly before the 90s Actions budget
@@ -10,8 +10,8 @@ state_branch: state
 seen_retention_days: 45
 
 # Honest crawler identity. Must contain a real contact URL before LIVE.
-user_agent: "ClientFinder/1.0 (+https://github.com/your-handle/client-finder; personal job search)"
-contact_url: "https://github.com/your-handle/client-finder"
+user_agent: "ClientFinder/1.0 (+https://mehedi-hasan-frontend.netlify.app/base; personal job search)"
+contact_url: "https://mehedi-hasan-frontend.netlify.app/base"
 
 sources:
   wwr:
@@ -45,6 +45,7 @@ sources:
 
 prefilter:
   include_keywords:
+    # Automation / Python track
     - python
     - backend
     - api
@@ -54,7 +55,32 @@ prefilter:
     - fastapi
     - data
     - scraping
+    - web scraping
+    - playwright
     - integration
+    # Web development track
+    - wordpress
+    - frontend
+    - react
+    - next.js
+    - nextjs
+    - node
+    - nodejs
+    - javascript
+    - web developer
+    - web development
+    - ecommerce
+    - e-commerce
+    - shopify
+    # Digital marketing / SEO track
+    - seo
+    - digital marketing
+    - meta ads
+    - facebook ads
+    - lead generation
+    - email marketing
+    - marketing automation
+    # Work type
     - remote
     - contract
     - freelance

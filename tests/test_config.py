@@ -1,3 +1,4 @@
+import re
 import unittest
 from pathlib import Path
 
@@ -60,10 +61,9 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(config.secrets.telegram_chat_id, 42)
 
     def test_rejects_user_agent_without_contact_url(self) -> None:
-        text = CONFIG.read_text(encoding="utf-8").replace(
-            'user_agent: "ClientFinder/1.0 (+https://github.com/your-handle/client-finder; personal job search)"',
-            'user_agent: "ClientFinder/1.0"',
-        )
+        text, count = re.subn(r'(?m)^user_agent:.*$', 'user_agent: "ClientFinder/1.0"',
+                              CONFIG.read_text(encoding="utf-8"))
+        self.assertEqual(count, 1)
         path = ROOT / "tests" / "_bad_config.yaml"
         path.write_text(text, encoding="utf-8")
         try:

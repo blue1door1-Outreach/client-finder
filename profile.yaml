@@ -1,36 +1,95 @@
-# Fill this with ONLY true, verifiable facts. The validator rejects numbers,
-# tools, and employers that are not present here (or in the job text).
-# Every fact must have a stable id (F1, F2, ...). `numbers` may be strings such
-# as "$5k", "38%", "120", "2024". Add URLs to `links` only if they are safe.
+# Verified profile for Personal Client Finder.
+# Schema required by finder/profile.py:
+#   identity (name, email, ...), rules (list), facts (list of id/type/text/numbers).
+# type must be one of: result | skill | project | employer.
+# Only resume-supported claims are listed as facts. Foundational skills from the
+# original resume notes are NOT listed here as evidence-backed skills.
+
 identity:
-  name: "Your Name"
-  headline: "Software engineer focused on automation and APIs"
-  email: "you@example.com"
-  location: "Your city"
-  timezone: "UTC"
-  skills: []                    # e.g. [Python, Django, PostgreSQL, Docker]
-  languages: ["en"]             # used to avoid non-English jobs
-  links: []                     # e.g. [https://github.com/your-handle]
+  name: "Mehedi Hasan Mahfuz"
+  headline: "Full-stack web developer and digital marketing specialist"
+  email: "mehedi1hasan1mahfuz1@gmail.com"
+  location: "Dhaka, Bangladesh"
+  timezone: "Asia/Dhaka"
+  education: "BSc in Computer Science, NITER (2025)"   # informational; not sent to the LLM
+  skills:
+    # Resume-supported skills only (from the resume's resume_supported list).
+    - React
+    - Next.js
+    - Node.js
+    - WordPress
+    - Shopify
+    - Custom CRM Architecture
+    - System Design
+    - Website Development and Customization
+    - Website and Site Architecture
+    - Meta Ads
+    - Facebook Ads
+    - Instagram Ads
+    - Email Outreach
+    - Lead Generation
+    - Sales Funnels
+    - GA4
+    - Google Search Console
+    - Campaign Planning and Optimization
+    - Client Inquiry and Prospect Follow-up
+    - On-Page SEO
+    - Technical SEO
+    - Keyword Research
+    - Content Structuring
+    - Website Optimization
+    - Python
+    - Playwright
+    - Puppeteer
+    - Web Scraping
+    - Data Validation
+    - Email Address Validation
+    - Buffer API Integration
+    - Social Media Content Scheduling
+    - AI-Assisted Coding
+    - AI-Assisted Content Structuring
+    - Workflow Automation
+  languages: ["en"]
+  links:
+    - "https://mehedi-hasan-frontend.netlify.app/base"
+    - "https://github.com/mehedihasanmahfuz0"
 
 rules:
-  - "Only cite facts listed in this file; never invent experience."
-  - "Use at most two result/project facts in one proposal."
+  - "Only cite facts listed in this file; never invent experience, numbers, employers, tools, or links."
+  - "Use at most two fact ids in one proposal."
+  - "Treat the skills list as resume-supported; never present foundational or unlisted skills as professional experience."
+  - "Never describe the personal Python/Playwright/Buffer projects as client work."
   - "Keep the tone direct, specific, and free of hype."
   - "Do not promise deadlines or prices that are not in this file."
   - "End with exactly one relevant question."
+  - "Prioritize the skills and domains most relevant to the job instead of listing everything."
 
-facts: []                       # See the commented example below, then delete it.
-
-# facts:
-#   - id: F1
-#     type: result                # result | skill | project | employer
-#     text: "Cut a client's manual reporting time from 6 hours to 40 minutes"
-#     numbers: ["6 hours", "40 minutes"]
-#   - id: F2
-#     type: project
-#     text: "Built a Python/PostgreSQL ingestion API handling 2M records/day"
-#     numbers: ["2M", "Python", "PostgreSQL"]
-#   - id: F3
-#     type: employer
-#     text: "Acme Corp (2022-2024), backend engineer"
-#     numbers: ["2022", "2024"]
+facts:
+  - id: F1
+    type: employer
+    text: "Web Developer & Digital Marketing Specialist at Bitchip Digital (October 2025 – Present), Dhaka, Bangladesh"
+    numbers: ["2025"]
+  - id: F2
+    type: project
+    text: "Contributed to Khujenao.com, a custom e-commerce website build, covering site architecture, technical SEO, and organic and paid traffic initiatives"
+    numbers: []
+  - id: F3
+    type: project
+    text: "Personal project: Playwright Python scripts to collect website data, validated lead-list email addresses, and Buffer workflows to schedule Facebook content"
+    numbers: []
+  - id: F4
+    type: skill
+    text: "Develops, customizes, and optimizes WordPress websites, including technical setup, site architecture, and on-page SEO"
+    numbers: []
+  - id: F5
+    type: skill
+    text: "Plans and optimizes Meta Ads campaigns on Facebook and Instagram to drive targeted website traffic and generate leads"
+    numbers: []
+  - id: F6
+    type: skill
+    text: "Handles client-facing sales activities, email outreach, inquiries, and prospect follow-up"
+    numbers: []
+  - id: F7
+    type: skill
+    text: "Resume-supported skills: React, Next.js, Node.js, Shopify, GA4, Google Search Console, keyword research, AI-assisted coding, and content structuring"
+    numbers: []

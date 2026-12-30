@@ -10,8 +10,14 @@ ROOT = Path(__file__).resolve().parents[1]
 class ProfileTests(unittest.TestCase):
     def test_shipped_profile_parses(self) -> None:
         profile = load_profile(ROOT / "profile.yaml")
-        self.assertEqual(profile.name, "Your Name")
-        self.assertEqual(profile.facts, [])
+        self.assertEqual(profile.name, "Mehedi Hasan Mahfuz")
+        self.assertEqual(profile.email, "mehedi1hasan1mahfuz1@gmail.com")
+        self.assertEqual([fact.id for fact in profile.facts],
+                         ["F1", "F2", "F3", "F4", "F5", "F6", "F7"])
+        self.assertEqual(profile.fact_map["F1"].type, "employer")
+        self.assertEqual(profile.fact_map["F1"].numbers, ["2025"])
+        self.assertIn("WordPress", profile.skills)
+        self.assertIn("https://mehedi-hasan-frontend.netlify.app/base", profile.links)
         self.assertIn("en", profile.languages)
 
     def test_profile_fixture_parses_facts(self) -> None:

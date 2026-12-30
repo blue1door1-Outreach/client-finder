@@ -10,7 +10,8 @@ from finder.run_types import RunSummary
 from finder.state import StateStore
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG = load_config(ROOT / "config.yaml", env={})
+BASE = load_config(ROOT / "config.yaml", env={})
+CONFIG = replace(BASE, timezone="UTC", metrics=replace(BASE.metrics, digest_hour=9))
 NOW = datetime(2026, 12, 3, 12, 0, tzinfo=timezone.utc)
 
 
