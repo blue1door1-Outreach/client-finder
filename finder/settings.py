@@ -31,13 +31,6 @@ class PrefilterConfig:
 
 
 @dataclass(frozen=True, slots=True)
-class LLMProvider:
-    base_url: str
-    api_key_env: str
-    model_chain: tuple[str, ...]
-
-
-@dataclass(frozen=True, slots=True)
 class LLMConfig:
     base_url: str
     model_chain: tuple[str, ...]
@@ -51,8 +44,7 @@ class LLMConfig:
     request_timeout_seconds: int = 20
     max_retry_wait_seconds: int = 8
     check_models_on_startup: bool = True
-    api_key_env: str = "GROQ_API_KEY"
-    fallback: LLMProvider | None = None
+    api_key_env: str = "TOKEN_HARBOR_API_KEY"
 
 
 @dataclass(frozen=True, slots=True)

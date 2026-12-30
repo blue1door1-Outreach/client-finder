@@ -66,7 +66,6 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}
           FINDER_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || vars.FINDER_MODE || 'DRY_RUN' }}
           TOKEN_HARBOR_API_KEY: ${{ secrets.TOKEN_HARBOR_API_KEY }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SMTP_USER: ${{ secrets.SMTP_USER }}

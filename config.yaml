@@ -101,13 +101,6 @@ llm:
   model_chain:
     - deepseek-v4.1-flash:free
     - mimo-v2.6-flash:free
-  # Fallback provider, used only when TOKEN_HARBOR_API_KEY is empty and GROQ_API_KEY is set.
-  fallback:
-    base_url: "https://api.groq.com/openai/v1"
-    api_key_env: GROQ_API_KEY
-    model_chain:
-      - openai/gpt-oss-120b
-      - openai/gpt-oss-20b
   reasoning_effort: low
   max_tokens_score: 300
   max_tokens_draft: 700

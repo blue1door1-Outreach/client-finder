@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import os
-from dataclasses import replace
 from pathlib import Path
 from typing import Any, Mapping
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -68,14 +67,6 @@ def load_config(path: str | Path = "config.yaml", env: Mapping[str, str] | None 
     email = make_email(raw.get("email") or {})
     llm = make_llm(raw.get("llm") or {})
     llm_key = environ.get(llm.api_key_env, "").strip()
-    if not llm_key and llm.fallback is not None:
-        fallback_key = environ.get(llm.fallback.api_key_env, "").strip()
-        if fallback_key:
-            llm = replace(llm, base_url=llm.fallback.base_url, model_chain=llm.fallback.model_chain,
-                          api_key_env=llm.fallback.api_key_env)
-            llm_key = fallback_key
-    if llm_key:
-        llm = replace(llm, fallback=None)
     secrets = Secrets(
         llm_api_key=llm_key,
         telegram_bot_token=environ.get("TELEGRAM_BOT_TOKEN", "").strip(),
